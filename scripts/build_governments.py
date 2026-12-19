@@ -28,7 +28,7 @@ PRESIDENTS = {"FR", "CY", "LT", "RO"}  # represented by the head of state
 # write "(caretaker since 2026-12-12)" after the leader's name in the sheet, as already done for Israel.
 CARETAKERS = {"BE": ("Bart De Wever", "2026-12-12"), "ES": ("Pedro Sánchez", "2026-11-30")}
 EUROPARTY = {"Patriots.eu": "PfE"}
-OUT = ["Country Code", "Role", "Abbreviation", "Name", "Entity ID", "Europarty", "Europarty Applied", "EP Group", "Since", "Caretaker Since", "Updated"]
+OUT = ["Country Code", "Role", "Abbreviation", "Name", "Native Name", "Entity ID", "Europarty", "Europarty Applied", "EP Group", "Since", "Caretaker Since", "Updated"]
 
 
 def read(path):
@@ -102,7 +102,7 @@ def build(gov, parties, today=None):
         lead = lead[0]; name = re.sub(r"\s*\(.*\)$", "", lead["Entity / Person"])
         m = re.search(r"caretaker since (\d{4}-\d\d-\d\d)", lead["Entity / Person"])
         care = m.group(1) if m else CARETAKERS[cc][1] if CARETAKERS.get(cc, ("",))[0] == name else ""
-        out.append(dict(zip(OUT, [cc, "leader", "", name, "" if lead["Entity ID"] == "Independent" else lead["Entity ID"], "", "", "", lead["Start Date"], care, today])))
+        out.append(dict(zip(OUT, [cc, "leader", "", name, "", "" if lead["Entity ID"] == "Independent" else lead["Entity ID"], "", "", "", lead["Start Date"], care, today])))
         members = [r for r in rows if r["Type"] == "Government Party"]
         if not members:
             problems.append(f"{cc}: no government parties")
@@ -114,7 +114,10 @@ def build(gov, parties, today=None):
             label = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", r["Entity / Person"])
             eup = first(p["Europarty Affiliation"])
             applied = "" if eup else first(re.sub(r"\s*\(.*?\)", "", p["Europarty Interest to Join"]))
-            out.append(dict(zip(OUT, [cc, "own" if own else "partner", p["Abbreviation"], re.sub(r"\s*\([^()]*\)$", "", label), r["Entity ID"],
+            # Names come from the party database by Entity ID, as on the country pages; the tab's own label is only
+            # the fallback for a party that is not (yet) in the database.
+            english = p["Name (English)"] or re.sub(r"\s*\([^()]*\)$", "", label)
+            out.append(dict(zip(OUT, [cc, "own" if own else "partner", p["Abbreviation"], english, p["Name (Native)"], r["Entity ID"],
                                       eup, applied, first(p["European Parliament Group"]), r["Start Date"], "", today])))
         if lead["Entity ID"] != "Independent" and not any(r["Entity ID"] == lead["Entity ID"] for r in members):
             problems.append(f"{cc}: the leader's party {lead['Entity ID']} is not among the government parties")
