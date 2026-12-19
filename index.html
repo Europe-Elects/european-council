@@ -469,7 +469,8 @@ let LEADERS = [
   ["ES", "Pedro Sánchez", "PSOE", "S&D", ""],
   ["SE", "Ulf Kristersson", "M", "EPP", ""],
 ];
-// Parties in each member's government: [country, role, abbreviation, name, European party, applied to, EP group, caretaker since].
+// Parties in each member's government: [country, role, abbreviation, name, European party, applied to, EP group, caretaker since, native name].
+// Names come from the party database (Mastersheet) by Entity ID, as on the country pages.
 // Built by scripts/build_governments.py from the Governments tab and the party database (data/governments.csv); this copy is the fallback.
 let GOVS_DATE = "2026-12-19";
 let GOVS = [
@@ -646,7 +647,7 @@ async function loadSheet() {
   // Governments: optional, falls back to the built-in copy on its own
   try {
     const gv = await tab("governments");
-    const rowsG = gv.map(r => [r["Country Code"], r["Role"], r["Abbreviation"], r["Name"], r["Europarty"], r["Europarty Applied"], r["EP Group"], r["Caretaker Since"]]);
+    const rowsG = gv.map(r => [r["Country Code"], r["Role"], r["Abbreviation"], r["Name"], r["Europarty"], r["Europarty Applied"], r["EP Group"], r["Caretaker Since"], r["Native Name"] || ""]);
     if (new Set(rowsG.map(r => r[0])).size === 27) { GOVS = rowsG; GOVS_DATE = gv[0]["Updated"] || GOVS_DATE; } else console.warn("governments.csv does not cover 27 countries, using the built-in data");
   } catch (e) { console.warn("governments.csv not loaded, using the built-in data"); }
   const upd = gr.map(r => ({ key: gkey(col(r, /group key/i)), label: col(r, /^name/i), short: col(r, /^short/i), color: col(r, /colou?r/i), order: +col(r, /order/i) }))
@@ -801,15 +802,21 @@ let hl = null;
   const order = GROUPS.map(g => g.key);
   const list = d3.groups(GOVS, r => r[0]).map(([c, rs]) => {
     const l = rs.find(r => r[1] === "leader"), seat = LEADERS.find(x => x[0] === c) || [], g = gkey(seat[3]) || "UNAFF", tie = tied(seat[3]);
-    const P = rs.filter(r => r[1] !== "leader").map(r => ({ own: r[1] === "own", abb: r[2], name: r[3], eup: r[4], app: r[5], ep: r[6] }));
+    const P = rs.filter(r => r[1] !== "leader").map(r => ({ own: r[1] === "own", abb: r[2], name: r[3], nat: r[8] || "", eup: r[4], app: r[5], ep: r[6] }));
     const own = P.find(p => p.own), idx = p => EUPS.findIndex(e => e.key === (p.eup || p.app || "NONE"));
     const rank = p => own && idx(p) === idx(own) ? -1 : idx(p); // parties of the leader's family sit next to the leader's party
     const rest = P.filter(p => !p.own).sort((a, b) => rank(a) - rank(b));
     return { c, name: l ? l[3] : seat[1], care: l ? l[7] : "", g, parties: own ? [own, ...rest] : [{ ind: true, own: true, abb: "", name: "", g, tie }, ...rest] };
   }).sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g) || (COUNTRY[a.c] || a.c).localeCompare(COUNTRY[b.c] || b.c)); // same order as the seats
   const day = s => d3.timeFormat("%-d %B %Y")(d3.timeParse("%Y-%m-%d")(s));
-  const table = d => `<table class="gov-t">${d.parties.map(p => `<tr><td><span class="dot" style="background:${by === "ep" && p.tie ? stripeCss(fam(p).color) : fam(p).color}"></span><span class="abb">${esc(p.ind ? "Independent" : p.abb || p.name)}</span>${
-    p.ind || !p.abb || p.abb === p.name ? "" : ` <small>${esc(p.name)}</small>`}</td><td class="v">${esc(lab(p))}</td></tr>`).join("")}</table>`;
+  // as on the country pages: native name first, English on hover ("native · English")
+  const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const both = p => [p.nat, p.name].filter((x, i, a) => x && a.findIndex(y => same(y, x)) === i).join(" · ");
+  const shown = p => p.nat || p.name;
+  // the table sits inside a tooltip (no hover there), so it spells out both: native name, then English in italics
+  const names = p => esc(shown(p)) + (p.nat && p.name && !same(p.nat, p.name) ? ` · <i>${esc(p.name)}</i>` : "");
+  const table = d => `<table class="gov-t">${d.parties.map(p => `<tr><td><span class="dot" style="background:${by === "ep" && p.tie ? stripeCss(fam(p).color) : fam(p).color}"></span><span class="abb">${esc(p.ind ? "Independent" : p.abb || shown(p))}</span>${
+    p.ind || !p.abb || same(p.abb, shown(p)) ? "" : ` <small>${names(p)}</small>`}</td><td class="v">${esc(lab(p))}</td></tr>`).join("")}</table>`;
   const care = d => d.care ? `<span class="care">Caretaker</span>` : "";
   const box = document.getElementById("gov");
 
@@ -821,7 +828,7 @@ let hl = null;
     GROUPS.forEach((g, i) => { if (list.some(d => d.parties.some(p => p.tie && p.g === g.key))) stripes(svg, "gtie-" + i, g.color); });
     const arc = d3.arc().padAngle(.007).padRadius(R);
     const sl = svg.selectAll("g.gslice").data(list).join("g").attr("class", "gslice").attr("tabindex", 0).attr("role", "img")
-      .attr("aria-label", d => `${COUNTRY[d.c] || d.c}, ${d.name}${d.care ? ", caretaker government" : ""}: ${d.parties.map(p => p.ind ? `independent member ${lab(p)}`.trim() : `${p.abb || p.name} ${lab(p)}`).join(", ")}`);
+      .attr("aria-label", d => `${COUNTRY[d.c] || d.c}, ${d.name}${d.care ? ", caretaker government" : ""}: ${d.parties.map(p => p.ind ? `independent member ${lab(p)}`.trim() : `${p.abb || shown(p)} ${lab(p)}`).join(", ")}`);
     sl.each(function (d, i) {
       const a = -Math.PI / 2 + i * span, w = (R - r0) / d.parties.length;
       d3.select(this).selectAll("path").data(d.parties).join("path").attr("transform", `translate(${cx},${cy})`).attr("fill", p => striped(p) ? `url(#gtie-${GROUPS.findIndex(g => g.key === p.g)})` : fam(p).color)
@@ -840,7 +847,7 @@ let hl = null;
     // phones: one row per country
     const cards = d3.select(box).append("div").attr("class", "gcards").selectAll("div").data(list).join("div").attr("class", "gcard")
       .html(d => `<h4>${esc(COUNTRY[d.c] || d.c)} <span>· ${esc(d.name)}</span> ${care(d)}</h4><div class="strip">${d.parties.map(p => `<i style="background:${striped(p) ? stripeCss(fam(p).color) : fam(p).color}"></i>`).join("")}</div>
-        <p>${d.parties.map(p => p.ind ? `Independent member ${esc(lab(p))}`.trim() : `<strong>${esc(p.abb || p.name)}</strong> ${esc(lab(p))}`).join(" · ")}</p>`);
+        <p>${d.parties.map(p => p.ind ? `Independent member ${esc(lab(p))}`.trim() : `<strong title="${esc(both(p))}">${esc(p.abb || shown(p))}</strong> ${esc(lab(p))}`).join(" · ")}</p>`);
 
     // tally: number of governments with at least one party from each family (counts parties, not independent members)
     const has = (d, k) => d.parties.some(p => fam(p).key === k && !(p.ind && by === "ep"));
