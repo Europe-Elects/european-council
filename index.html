@@ -273,15 +273,15 @@
 // DATA (hardcoded for now). Edit HISTORY for seats per month, EVENTS for who joined or left.
 // =====================================================================
 let GROUPS = [ // order = left to right in the seat chart
-  { key: "LEFT",  label: "LEFT",                      short: "LEFT",   color: "#8B0A1A" },
-  { key: "S&D",   label: "Centre-left S&D",           short: "S&D",    color: "#E3000F" },
-  { key: "G/EFA", label: "Greens/EFA",                short: "Greens", color: "#2EA44F" },
-  { key: "RE",    label: "Liberal RE",                short: "RE",     color: "#FFC800" },
+  { key: "LEFT",  label: "LEFT",                      short: "LEFT",   color: "#990000" },
+  { key: "S&D",   label: "Centre-left S&D",           short: "S&D",    color: "#FF0000" },
+  { key: "G/EFA", label: "Greens/EFA",                short: "Greens", color: "#009900" },
+  { key: "RE",    label: "Liberal RE",                short: "RE",     color: "#FFD700" },
   { key: "UNAFF", label: "Unaffiliated",              short: "Unaff.", color: "#B5B5B5" },
-  { key: "EPP",   label: "Centre-right EPP",          short: "EPP",    color: "#3D9BF5" },
-  { key: "ECR",   label: "National-conservative ECR", short: "ECR",    color: "#0A2BD6" },
-  { key: "PfE",   label: "Right-wing PfE",            short: "PfE",    color: "#111111" },
-  { key: "ESN",   label: "Far-right ESN",             short: "ESN",    color: "#6B3B2A" },
+  { key: "EPP",   label: "Centre-right EPP",          short: "EPP",    color: "#3399FF" },
+  { key: "ECR",   label: "National-conservative ECR", short: "ECR",    color: "#0000FF" },
+  { key: "PfE",   label: "Right-wing PfE",            short: "PfE",    color: "#000000" },
+  { key: "ESN",   label: "Far-right ESN",             short: "ESN",    color: "#70463A" },
   { key: "NI",    label: "Non Inscrits",              short: "NI",     color: "#767A83" },
 ];
 // Month  EPP S&D ECR RE G/EFA LEFT NI PfE ESN UNAFF   ("-" = group did not exist yet). The last row is "today".
@@ -585,18 +585,18 @@ let GOVS = [
   ["SE", "partner", "KD", "Christian Democrats", "EPP", "", "EPP", ""],
   ["SE", "partner", "L", "Liberals", "ALDE", "", "RE", ""]
 ];
-// European parties, left to right. Colours follow the EP groups above where a party dominates a group.
+// European parties, left to right. Colours = the social-media chart palette (same as the country pages).
 const EUPS = [
-  { key: "PEL",  label: "Left PEL",            color: "#8B0A1A" },
-  { key: "EGP",  label: "Green EGP",           color: "#2EA44F" },
-  { key: "EFA",  label: "Regionalist EFA",     color: "#8C4FA0" },
-  { key: "PES",  label: "Centre-left PES",     color: "#E3000F" },
-  { key: "ALDE", label: "Liberal ALDE",        color: "#FFC800" },
-  { key: "EDP",  label: "Centrist EDP",        color: "#F28C1C" },
-  { key: "EPP",  label: "Centre-right EPP",    color: "#3D9BF5" },
-  { key: "ECR",  label: "National-conservative ECR", color: "#0A2BD6" },
-  { key: "PfE",  label: "Right-wing PfE",      color: "#111111" },
-  { key: "ESN",  label: "Far-right ESN",       color: "#6B3B2A" },
+  { key: "PEL",  label: "Left PEL",            color: "#990000" },
+  { key: "EGP",  label: "Green EGP",           color: "#009900" },
+  { key: "EFA",  label: "Regionalist EFA",     color: "#008080" }, // teal, as in the social-media charts and country pages
+  { key: "PES",  label: "Centre-left PES",     color: "#FF0000" },
+  { key: "ALDE", label: "Liberal ALDE",        color: "#FFD700" },
+  { key: "EDP",  label: "Centrist EDP",        color: "#fa8c00" },
+  { key: "EPP",  label: "Centre-right EPP",    color: "#3399FF" },
+  { key: "ECR",  label: "National-conservative ECR", color: "#0000FF" },
+  { key: "PfE",  label: "Right-wing PfE",      color: "#000000" },
+  { key: "ESN",  label: "Far-right ESN",       color: "#70463A" },
   { key: "NONE", label: "No European party",   color: "#B5B5B5" },
   { key: "IND",  label: "Independent member",  color: "#E4E5EA" },
 ];
