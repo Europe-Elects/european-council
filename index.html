@@ -102,6 +102,8 @@
   .care { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--navy); font-size: 11.5px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
   .gcards, .phone { display: none; }
   #govtally li { padding: 4px 6px; }
+  .tally .ccs { grid-column: 2 / -1; margin-top: -6px; font-size: 12.5px; line-height: 1.35; color: var(--muted); white-space: normal; }
+  .tally .ccs b { color: var(--ink); font-weight: 700; }
   #govnote { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
   .gcard { padding: 10px 0; border-top: 1px solid var(--line); transition: opacity .15s; }
   .gcard:first-child { border-top: 0; }
@@ -865,15 +867,17 @@ let hl = null;
 
     // tally: number of governments with at least one party from each family (counts parties, not independent members)
     const has = (d, k) => d.parties.some(p => fam(p).key === k && !(p.ind && by === "ep"));
-    const keys = (by === "eup" ? EUPS : [...GROUPS.filter(g => g.key !== "UNAFF"), NONE_EP]).map(f => ({ ...f, n: list.filter(d => has(d, f.key)).length })).filter(f => f.n);
+    const keys = (by === "eup" ? EUPS : [...GROUPS.filter(g => g.key !== "UNAFF"), NONE_EP]).map(f => { const cs = list.filter(d => has(d, f.key)); return { ...f, n: cs.length, cs }; }).filter(f => f.n);
     keys.sort((a, b) => ["NONE", "IND"].indexOf(a.key) - ["NONE", "IND"].indexOf(b.key) || b.n - a.n);
     const max = d3.max(keys, k => k.n);
-    const li = d3.select("#govtally").selectAll("li").data(keys, k => by + k.key).join("li").attr("title", k => `${k.label}: in ${k.n} of ${list.length} governments`)
-      .html(k => `<span class="dot" style="background:${k.color}"></span><span class="name">${esc(k.label)}</span><span class="track"><span class="fill" style="display:block;width:${100 * k.n / max}%;background:${k.color}"></span></span><span class="n">${k.n}</span><span class="d"></span>`);
+    const li = d3.select("#govtally").selectAll("li").data(keys, k => by + k.key).join("li").attr("title", k => `${k.label}: in ${k.n} of ${list.length} governments (${k.cs.map(d => COUNTRY[d.c] || d.c).sort().join(", ")})`)
+      .html(k => `<span class="dot" style="background:${k.color}"></span><span class="name">${esc(k.label)}</span><span class="track"><span class="fill" style="display:block;width:${100 * k.n / max}%;background:${k.color}"></span></span><span class="n">${k.n}</span><span class="d"></span>
+        <span class="ccs">${k.cs.map(d => d.c).sort((a, b) => (COUNTRY[a] || a).localeCompare(COUNTRY[b] || b)).map(c => { const d = k.cs.find(x => x.c === c), lead = d.parties[0] && fam(d.parties[0]).key === k.key;
+          return `<span title="${esc(COUNTRY[c] || c)}${lead ? " – the member's own party or affiliation" : ""}">${lead ? `<b>${esc(c)}</b>` : esc(c)}</span>`; }).join(" · ")}</span>`);
     const light = k => { sl.selectAll("path").style("opacity", o => { const p = o.p || o; return !k || fam(p).key === k ? 1 : .12; }); cards.style("opacity", d => !k || has(d, k) ? 1 : .25); li.classed("on", f => f.key === k); };
     li.on("mouseenter", (ev, k) => light(k.key)).on("mouseleave", () => light(pick)).on("click", (ev, k) => { pick = pick === k.key ? null : k.key; light(pick); });
     const cs = list.filter(d => d.care).map(d => `${COUNTRY[d.c]} (since ${day(d.care)})`);
-    document.getElementById("govnote").innerHTML = `<span class="gkey">${ringDot({ eup: "EFA", ep: "ECR" })}</span>Fill = European party, ring or outer strip = EP group (e.g. N-VA: EFA, sitting with ECR). The switch above chooses which of the two the list counts and highlights. Number of governments with at least one party from each family; a government can count for several, and parties that have applied to join are included. Labels show European party (EP group); <strong>*</strong> before a group = no European party, <strong>→</strong> = has applied to join, <strong>~</strong> = close to the group but not a full member.${
+    document.getElementById("govnote").innerHTML = `Under each family: the countries whose government includes it; <strong>bold</strong> = the member's own party. <span class="gkey">${ringDot({ eup: "EFA", ep: "ECR" })}</span>Fill = European party, ring or outer strip = EP group (e.g. N-VA: EFA, sitting with ECR). The switch above chooses which of the two the list counts and highlights. Number of governments with at least one party from each family; a government can count for several, and parties that have applied to join are included. Labels show European party (EP group); <strong>*</strong> before a group = no European party, <strong>→</strong> = has applied to join, <strong>~</strong> = close to the group but not a full member.${
       cs.length ? ` <strong>*</strong> after a country = caretaker government: ${esc(cs.join(", "))}.` : ""} As of ${day(GOVS_DATE)}.`;
   }
   const press = (sel, on) => document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === on));
