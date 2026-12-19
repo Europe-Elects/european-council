@@ -5,10 +5,19 @@ Joins the government tab (Country, Entity / Person, Entity ID, Start Date, End D
 database by Entity ID, and writes ONLY the rows the page needs (parties governing in the EU-27 today).
 The full party database is never published. IDs are read, never written back or changed.
 
+Live, from the Google Sheet (in the GitHub Action, after the Google login step):
+    python scripts/build_governments.py data/governments.csv
+From two exported files (to test on your own computer):
     python scripts/build_governments.py governments_tab.csv party_database.csv data/governments.csv
+
+The Google account used by the Action needs Viewer access to the Sheet.
 """
-import csv, datetime as dt, re, sys
+import csv, datetime as dt, os, re, sys
 from collections import defaultdict
+
+SHEET_ID = "1MAdqaO7SU4uhjjbaDoTGdj7DPZ_NuWvjTnAcrUnTHY8"  # Elects: Party and Alliance Database
+GOVERNMENTS_GID = 124081312                                  # the Governments tab, found by its gid so renaming it is fine
+PARTIES_TAB = "Mastersheet"
 
 EU = {"Austria":"AT","Belgium":"BE","Bulgaria":"BG","Croatia":"HR","Cyprus":"CY","Czechia":"CZ","Denmark":"DK","Estonia":"EE",
       "Finland":"FI","France":"FR","Germany":"DE","Greece":"GR","Hungary":"HU","Ireland":"IE","Italy":"IT","Latvia":"LV",
@@ -27,6 +36,35 @@ def read(path):
         sample = f.readline(); f.seek(0)
         return [{(k or "").strip(): (v or "").strip() for k, v in r.items() if isinstance(v, (str, type(None)))}
                 for r in csv.DictReader(f, delimiter="\t" if "\t" in sample else ",")]
+
+
+def fetch():
+    """Read the Governments and Mastersheet tabs with the Action's Google login."""
+    import requests
+    token = os.environ.get("GOOGLE_ACCESS_TOKEN")
+    if not token:
+        import google.auth, google.auth.transport.requests
+        creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
+        creds.refresh(google.auth.transport.requests.Request()); token = creds.token
+
+    def get(path, **params):
+        r = requests.get(f"https://sheets.googleapis.com/v4/spreadsheets/{SHEET_ID}{path}", params=params,
+                         headers={"Authorization": f"Bearer {token}"}, timeout=60)
+        if r.status_code == 403:
+            sys.exit("No access to the Sheet: share it (Viewer) with the Google account of this Action, and check that the Sheets API is on")
+        r.raise_for_status(); return r.json()
+
+    tabs = {t["properties"]["sheetId"]: t["properties"]["title"] for t in get("", fields="sheets.properties(sheetId,title)")["sheets"]}
+    if GOVERNMENTS_GID not in tabs:
+        sys.exit(f"Tab with gid {GOVERNMENTS_GID} not found in the Sheet")
+
+    def table(title):
+        quoted = "'" + title.replace("'", "''") + "'"
+        rows = get("/values/" + requests.utils.quote(quoted, safe=""))["values"]
+        head = [str(h).strip() for h in rows[0]]
+        return [{h: str(v).strip() for h, v in zip(head, r + [""] * (len(head) - len(r)))} for r in rows[1:]]
+
+    return table(tabs[GOVERNMENTS_GID]), table(PARTIES_TAB)
 
 
 def first(v):
@@ -48,6 +86,10 @@ def build(gov, parties, today=None):
         return max(active or rows, key=key) if rows else None
 
     out, problems = [], []
+    for r in gov:
+        for k in ("Start Date", "End Date"):
+            if r["Country"] in EU and r[k] and not re.fullmatch(r"\d{4}-\d\d-\d\d", r[k]):
+                problems.append(f"{EU[r['Country']]}: {k} '{r[k]}' of {r['Entity / Person']} is not YYYY-MM-DD")
     for country, cc in EU.items():
         rows = [r for r in gov if r["Country"] == country and (not r["Start Date"] or r["Start Date"] <= today)
                 and (not r["End Date"] or r["End Date"] > today)]
@@ -80,11 +122,12 @@ def build(gov, parties, today=None):
 
 
 if __name__ == "__main__":
-    rows, problems = build(read(sys.argv[1]), read(sys.argv[2]))
+    gov, parties = (read(sys.argv[1]), read(sys.argv[2])) if len(sys.argv) == 4 else fetch()
+    rows, problems = build(gov, parties)
     for p in problems:
         print("CHECK", p, file=sys.stderr)
     if len({r["Country Code"] for r in rows}) != 27:
         sys.exit("Not all 27 countries found; governments.csv was not written")
-    with open(sys.argv[3], "w", encoding="utf-8", newline="") as f:
+    with open(sys.argv[-1], "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, OUT, lineterminator="\n"); w.writeheader(); w.writerows(rows)
     print(f"{len(rows)} rows, 27 countries")
