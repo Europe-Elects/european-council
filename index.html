@@ -81,7 +81,37 @@
   .grp { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 5px; border: 1px solid var(--line); border-radius: 999px; background: #fff;
     font-size: 11.5px; font-weight: 700; line-height: 17px; color: var(--ink); white-space: nowrap; vertical-align: 1px; }
   .grp::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--g); }
+  .grp.tied::before { background: repeating-linear-gradient(135deg, var(--g) 0 2px, #fff 2px 3px); box-shadow: 0 0 0 1px var(--g); }
+  .ties { margin: 10px 6px 0; display: flex; gap: 8px; align-items: baseline; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .ties i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--soft); background: repeating-linear-gradient(135deg, var(--soft) 0 2px, #fff 2px 4px); transform: translateY(1px); }
   .chg .why { margin-top: 5px; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+
+  /* ---------- governments view ---------- */
+  .seg.sub button { padding: 4px 12px; font-size: 13px; }
+  .gslice { cursor: pointer; outline: none; transition: opacity .15s; }
+  .gslice path { stroke: #fff; stroke-width: 1; transition: opacity .15s; }
+  .gslice.on .gcc, .gslice:focus .gcc { text-decoration: underline; }
+  .gslice.on path, .gslice:focus path { stroke: var(--navy); }
+  .gcc { font: 700 14px var(--font); fill: var(--navy); text-anchor: middle; dominant-baseline: central; }
+  .gov-t { margin: 0; }
+  .gov-t .abb { font-weight: 700; white-space: nowrap; }
+  .gov-t td { vertical-align: top; }
+  .tip .gov-t td { white-space: normal; padding: 2px 0; }
+  .tip .gov-t td.v { white-space: nowrap; }
+  .gov-t small { color: var(--muted); font-size: 12.5px; }
+  .care { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--navy); font-size: 11.5px; font-weight: 700; line-height: 17px; vertical-align: 1px; }
+  .gcards, .phone { display: none; }
+  #govtally li { padding: 4px 6px; }
+  #govnote { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .gcard { padding: 10px 0; border-top: 1px solid var(--line); transition: opacity .15s; }
+  .gcard:first-child { border-top: 0; }
+  .gcard h4 { margin: 0; font: 700 16px var(--font); color: var(--navy); }
+  .gcard h4 span { font-weight: 500; color: var(--muted); }
+  .gcard .strip { display: flex; gap: 1px; height: 8px; margin: 6px 0; border-radius: 4px; overflow: hidden; }
+  .gcard .strip i { flex: 1; }
+  .gcard p { margin: 0; font-size: 14.5px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 720px) { #gov svg, .desk { display: none; } .gcards { display: block; } .phone { display: inline; } #gov { order: 2; } }
 
   /* ---------- chart ---------- */
   .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 8px; }
@@ -160,11 +190,30 @@
   <section>
     <h2 class="bar">Who sits in the European Council today <small id="asof"></small></h2>
     <div class="card">
-      <div class="now">
+      <div class="tools">
+        <div class="seg" role="group" aria-label="What to show">
+          <button type="button" data-view="leaders" aria-pressed="true">Leaders</button>
+          <button type="button" data-view="govs" aria-pressed="false">Governments</button>
+        </div>
+        <div class="seg sub" id="govby" role="group" aria-label="Colour parties by" hidden>
+          <button type="button" data-by="eup" aria-pressed="true">European party</button>
+          <button type="button" data-by="ep" aria-pressed="false">EP group</button>
+        </div>
+      </div>
+      <div class="now" id="view-govs" hidden>
+        <div id="gov"></div>
+        <div>
+          <p class="hint">The parties governing behind each of the 27 members. <span class="desk"><strong>Outer ring: the member's own party</strong> (or independent); inner rings: the other parties in government. Rings are equally wide, whatever a party's size. Hover over a country for details, or over a family to highlight it.</span><span class="phone"><strong>First in each bar: the member's own party</strong> (or independent), then the other parties in government. Segments are equally wide, whatever a party's size.</span></p>
+          <ul class="tally" id="govtally"></ul>
+        </div>
+      </div>
+      <p class="note" id="govnote" hidden></p>
+      <div class="now" id="view-leaders">
         <div id="hemi" role="img" aria-label="European Council seats by political affiliation"></div>
         <div>
           <p class="hint">Each of the 27 member states has one seat, held by its head of state or government. Hover over a seat to see who holds it, or over a group to highlight its seats.</p>
           <ul class="tally" id="tally"></ul>
+          <p class="ties" id="ties" hidden></p>
         </div>
       </div>
       <div class="latest" id="latest"></div>
@@ -379,16 +428,17 @@ let EVENTS = [
   ["Mar-25", "RO", "Klaus Iohannis (independent, ex-PNL)", "EPP", "Ilie Bolojan (PNL)", "EPP", "Iohannis resigned; Senate president became interim president"],
   ["Apr-25", "AT", "Alexander Schallenberg (ÖVP)", "EPP", "Christian Stocker (ÖVP)", "EPP", "ÖVP–SPÖ–NEOS government formed after the September 2024 election"],
   ["Jun-25", "DE", "Olaf Scholz (SPD)", "S&D", "Friedrich Merz (CDU)", "EPP", "February 2025 snap federal election"],
-  ["Jun-25", "RO", "Ilie Bolojan (PNL)", "EPP", "Nicușor Dan (independent)", "RE", "May 2025 presidential election"],
+  ["Jun-25", "RO", "Ilie Bolojan (PNL)", "EPP", "Nicușor Dan (independent)", "~RE", "May 2025 presidential election"],
   ["Jan-26", "CZ", "Petr Fiala (ODS)", "ECR", "Andrej Babiš (ANO)", "PfE", "October 2025 parliamentary election"],
   ["Mar-26", "BG", "Rosen Zhelyazkov (GERB)", "EPP", "Andrey Gyurov (independent)", "RE", "Zhelyazkov government resigned after mass protests; caretaker government"],
   ["Mar-26", "NL", "Dick Schoof (independent)", "UNAFF", "Rob Jetten (D66)", "RE", "October 2025 parliamentary election"],
   ["Jun-26", "BG", "Andrey Gyurov (independent)", "RE", "Rumen Radev (Progressive Bulgaria)", "UNAFF", "April 2026 snap parliamentary election"],
   ["Jun-26", "HU", "Viktor Orbán (Fidesz)", "PfE", "Péter Magyar (Tisza)", "EPP", "April 2026 parliamentary election"],
-  ["Jun-26", "LV", "Evika Siliņa (JV)", "EPP", "Andris Kulbergs (AS)", "ECR", "Siliņa's coalition collapsed after a dispute over drone incidents"],
+  ["Jun-26", "LV", "Evika Siliņa (JV)", "EPP", "Andris Kulbergs (independent, AS)", "~ECR", "Siliņa's coalition collapsed after a dispute over drone incidents"],
   ["Jun-26", "SI", "Robert Golob (GS)", "RE", "Janez Janša (SDS)", "EPP", "March 2026 parliamentary election"],
 ];
 // The 27 members today: [country, name, party, group, photo]. Photo: paste a Wikimedia Commons or Wikipedia file link
+// Group: "~" in front (e.g. "~RE") = close to the group but not a full member. Counted with the group, shown striped.
 // (e.g. https://commons.wikimedia.org/wiki/File:Example.jpg); leave "" to show the country code instead.
 let LEADERS = [
   ["AT", "Christian Stocker", "ÖVP", "EPP", ""],
@@ -406,18 +456,144 @@ let LEADERS = [
   ["HU", "Péter Magyar", "Tisza", "EPP", ""],
   ["IE", "Micheál Martin", "FF", "RE", ""],
   ["IT", "Giorgia Meloni", "FdI", "ECR", ""],
-  ["LV", "Andris Kulbergs", "AS", "ECR", ""],
+  ["LV", "Andris Kulbergs", "independent, AS", "~ECR", ""],
   ["LT", "Gitanas Nausėda", "independent", "UNAFF", ""],
   ["LU", "Luc Frieden", "CSV", "EPP", ""],
   ["MT", "Robert Abela", "PL", "S&D", ""],
   ["NL", "Rob Jetten", "D66", "RE", ""],
   ["PL", "Donald Tusk", "KO", "EPP", ""],
   ["PT", "Luís Montenegro", "PSD", "EPP", ""],
-  ["RO", "Nicușor Dan", "independent", "RE", ""],
+  ["RO", "Nicușor Dan", "independent", "~RE", ""],
   ["SK", "Robert Fico", "Smer", "NI", ""],
   ["SI", "Janez Janša", "SDS", "EPP", ""],
   ["ES", "Pedro Sánchez", "PSOE", "S&D", ""],
   ["SE", "Ulf Kristersson", "M", "EPP", ""],
+];
+// Parties in each member's government: [country, role, abbreviation, name, European party, applied to, EP group, caretaker since].
+// Built by scripts/build_governments.py from the Governments tab and the party database (data/governments.csv); this copy is the fallback.
+let GOVS_DATE = "2026-12-19";
+let GOVS = [
+  ["AT", "leader", "", "Christian Stocker", "", "", "", ""],
+  ["AT", "partner", "NEOS", "NEOS - The New Austria and Liberal Forum", "ALDE", "", "RE", ""],
+  ["AT", "own", "ÖVP", "Austrian People's Party", "EPP", "", "EPP", ""],
+  ["AT", "partner", "SPÖ", "Social Democratic Party of Austria", "PES", "", "S&D", ""],
+  ["BE", "leader", "", "Bart De Wever", "", "", "", "2026-12-12"],
+  ["BE", "own", "N-VA", "New Flemish Alliance", "EFA", "", "ECR", ""],
+  ["BE", "partner", "MR", "Reformist Movement", "ALDE", "", "RE", ""],
+  ["BE", "partner", "LE", "Les Engagés", "EDP", "", "RE", ""],
+  ["BE", "partner", "Vooruit", "Vooruit", "PES", "", "S&D", ""],
+  ["BE", "partner", "CD&V", "Christian Democratic and Flemish", "EPP", "", "EPP", ""],
+  ["BG", "leader", "", "Rumen Radev", "", "", "", ""],
+  ["BG", "own", "PB", "Progressive Bulgaria", "", "", "", ""],
+  ["HR", "leader", "", "Andrej Plenković", "", "", "", ""],
+  ["HR", "own", "HDZ", "Croatian Democratic Union", "EPP", "", "EPP", ""],
+  ["CY", "leader", "", "Nikos Christodoulides", "", "", "", ""],
+  ["CY", "partner", "DIKO", "Democratic Party", "", "", "S&D", ""],
+  ["CZ", "leader", "", "Andrej Babiš", "", "", "", ""],
+  ["CZ", "own", "ANO", "ANO 2011", "PfE", "", "PfE", ""],
+  ["CZ", "partner", "SPD", "Freedom and Direct Democracy", "ESN", "", "ESN", ""],
+  ["CZ", "partner", "AUTO", "Motorists for Themselves", "PfE", "", "PfE", ""],
+  ["DK", "leader", "", "Mette Frederiksen", "", "", "", ""],
+  ["DK", "own", "A", "Social Democrats", "PES", "", "S&D", ""],
+  ["DK", "partner", "F", "Green Left", "EGP", "", "Greens/EFA", ""],
+  ["DK", "partner", "M", "Moderates", "ALDE", "", "RE", ""],
+  ["DK", "partner", "B", "Danish Social Liberal Party", "ALDE", "", "RE", ""],
+  ["EE", "leader", "", "Kristen Michal", "", "", "", ""],
+  ["EE", "own", "RE", "Reform Party", "ALDE", "", "RE", ""],
+  ["EE", "partner", "E200", "Estonia 200", "", "", "", ""],
+  ["FI", "leader", "", "Petteri Orpo", "", "", "", ""],
+  ["FI", "own", "Kok.", "National Coalition Party", "EPP", "", "EPP", ""],
+  ["FI", "partner", "PS", "Finns Party", "ECR", "", "ECR", ""],
+  ["FI", "partner", "SFP", "Swedish People's Party", "ALDE", "", "RE", ""],
+  ["FI", "partner", "KD", "Christian Democrats", "EPP", "", "EPP", ""],
+  ["FR", "leader", "", "Emmanuel Macron", "", "", "", ""],
+  ["FR", "own", "RE", "Renaissance", "", "", "RE", ""],
+  ["FR", "partner", "MoDem", "Democratic Movement", "EDP", "", "RE", ""],
+  ["FR", "partner", "HOR", "Horizons", "", "", "RE", ""],
+  ["DE", "leader", "", "Friedrich Merz", "", "", "", ""],
+  ["DE", "own", "CDU", "Christian Democratic Union", "EPP", "", "EPP", ""],
+  ["DE", "partner", "CSU", "Christian Social Union", "EPP", "", "EPP", ""],
+  ["DE", "partner", "SPD", "Social Democratic Party", "PES", "", "S&D", ""],
+  ["GR", "leader", "", "Kyriakos Mitsotakis", "", "", "", ""],
+  ["GR", "own", "ND", "New Democracy", "EPP", "", "EPP", ""],
+  ["HU", "leader", "", "Péter Magyar", "", "", "", ""],
+  ["HU", "own", "TISZA", "Respect and Freedom Party", "", "EPP", "EPP", ""],
+  ["IE", "leader", "", "Micheál Martin", "", "", "", ""],
+  ["IE", "own", "FF", "Fianna Fáil", "ALDE", "", "RE", ""],
+  ["IE", "partner", "FG", "Fine Gael", "EPP", "", "EPP", ""],
+  ["IT", "leader", "", "Giorgia Meloni", "", "", "", ""],
+  ["IT", "own", "FdI", "Brothers of Italy", "ECR", "", "ECR", ""],
+  ["IT", "partner", "FI", "Forza Italia", "EPP", "", "EPP", ""],
+  ["IT", "partner", "LEGA", "League", "PfE", "", "PfE", ""],
+  ["IT", "partner", "NM", "Us Moderates", "EPP", "", "", ""],
+  ["LV", "leader", "", "Andris Kulbergs", "", "", "", ""],
+  ["LV", "partner", "LRA", "Latvian Association of Regions", "", "", "", ""],
+  ["LV", "partner", "LZP", "Latvian Green Party", "", "", "", ""],
+  ["LV", "partner", "Liepāja", "Liepāja Party", "", "", "", ""],
+  ["LV", "partner", "NA", "National Alliance", "ECR", "", "ECR", ""],
+  ["LT", "leader", "", "Gitanas Nausėda", "", "", "", ""],
+  ["LT", "partner", "LSDP", "Social Democratic Party", "PES", "", "S&D", ""],
+  ["LT", "partner", "LVŽS", "Farmers and Greens Union", "ECR", "", "ECR", ""],
+  ["LT", "partner", "DSVL", "Democrats \"For Lithuania\"", "EGP", "", "Greens/EFA", ""],
+  ["LU", "leader", "", "Luc Frieden", "", "", "", ""],
+  ["LU", "own", "CSV", "Christian Social People's Party", "EPP", "", "EPP", ""],
+  ["LU", "partner", "DP", "Democratic Party", "ALDE", "", "RE", ""],
+  ["MT", "leader", "", "Robert Abela", "", "", "", ""],
+  ["MT", "own", "PL", "Labour Party", "PES", "", "S&D", ""],
+  ["NL", "leader", "", "Rob Jetten", "", "", "", ""],
+  ["NL", "own", "D66", "Democrats 66", "ALDE", "", "RE", ""],
+  ["NL", "partner", "CDA", "Christian Democratic Appeal", "EPP", "", "EPP", ""],
+  ["NL", "partner", "VVD", "People's Party for Freedom and Democracy", "ALDE", "", "RE", ""],
+  ["PL", "leader", "", "Donald Tusk", "", "", "", ""],
+  ["PL", "own", "KO", "Civic Coalition", "EPP", "", "EPP", ""],
+  ["PL", "partner", "PSL", "Polish People's Party", "EPP", "", "EPP", ""],
+  ["PL", "partner", "PL2050", "Poland 2050", "", "", "", ""],
+  ["PL", "partner", "Centrum", "Centre", "", "", "RE", ""],
+  ["PL", "partner", "NL", "New Left", "PES", "", "S&D", ""],
+  ["PT", "leader", "", "Luís Montenegro", "", "", "", ""],
+  ["PT", "own", "PSD", "Social Democratic Party", "EPP", "", "EPP", ""],
+  ["PT", "partner", "CDS", "CDS – People's Party", "EPP", "", "EPP", ""],
+  ["RO", "leader", "", "Nicușor Dan", "", "", "", ""],
+  ["RO", "partner", "PSD", "Social Democratic Party", "PES", "", "S&D", ""],
+  ["SK", "leader", "", "Robert Fico", "", "", "", ""],
+  ["SK", "partner", "Život", "Život – Národná strana", "", "", "", ""],
+  ["SK", "own", "SMER-SD", "Direction – Social Democracy", "", "", "NI", ""],
+  ["SK", "partner", "Hlas", "Voice – Social Democracy", "", "", "NI", ""],
+  ["SK", "partner", "SNS", "Slovak National Party", "", "", "", ""],
+  ["SK", "partner", "SV", "COUNTRYSIDE", "", "", "", ""],
+  ["SI", "leader", "", "Janez Janša", "", "", "", ""],
+  ["SI", "own", "SDS", "Slovenian Democratic Party", "EPP", "", "EPP", ""],
+  ["SI", "partner", "NSi", "New Slovenia", "EPP", "", "EPP", ""],
+  ["SI", "partner", "SLS", "Slovenian People's Party", "EPP", "", "", ""],
+  ["SI", "partner", "FOCUS", "Focus", "", "", "", ""],
+  ["SI", "partner", "D", "Democrats", "", "", "", ""],
+  ["ES", "leader", "", "Pedro Sánchez", "", "", "", "2026-11-30"],
+  ["ES", "own", "PSOE", "Spanish Socialist Workers' Party", "PES", "", "S&D", ""],
+  ["ES", "partner", "SMR", "Sumar", "", "", "LEFT", ""],
+  ["ES", "partner", "PSC", "Socialist Party of Catalonia", "", "", "S&D", ""],
+  ["ES", "partner", "CatComú", "Catalonia in Common", "EGP", "", "Greens/EFA", ""],
+  ["ES", "partner", "MM", "More Madrid", "EGP", "", "", ""],
+  ["ES", "partner", "IU", "United Left", "PEL", "", "", ""],
+  ["SE", "leader", "", "Ulf Kristersson", "", "", "", ""],
+  ["SE", "own", "M", "Moderate Party", "EPP", "", "EPP", ""],
+  ["SE", "partner", "C", "Centre Party", "ALDE", "", "RE", ""],
+  ["SE", "partner", "KD", "Christian Democrats", "EPP", "", "EPP", ""],
+  ["SE", "partner", "L", "Liberals", "ALDE", "", "RE", ""]
+];
+// European parties, left to right. Colours follow the EP groups above where a party dominates a group.
+const EUPS = [
+  { key: "PEL",  label: "Left PEL",            color: "#8B0A1A" },
+  { key: "EGP",  label: "Green EGP",           color: "#2EA44F" },
+  { key: "EFA",  label: "Regionalist EFA",     color: "#8C4FA0" },
+  { key: "PES",  label: "Centre-left PES",     color: "#E3000F" },
+  { key: "ALDE", label: "Liberal ALDE",        color: "#FFC800" },
+  { key: "EDP",  label: "Centrist EDP",        color: "#F28C1C" },
+  { key: "EPP",  label: "Centre-right EPP",    color: "#3D9BF5" },
+  { key: "ECR",  label: "National-conservative ECR", color: "#0A2BD6" },
+  { key: "PfE",  label: "Right-wing PfE",      color: "#111111" },
+  { key: "ESN",  label: "Far-right ESN",       color: "#6B3B2A" },
+  { key: "NONE", label: "No European party",   color: "#B5B5B5" },
+  { key: "IND",  label: "Independent member",  color: "#E4E5EA" },
 ];
 const COUNTRY = { HR: "Croatia", ES: "Spain", FR: "France", AT: "Austria", BE: "Belgium", BG: "Bulgaria", CY: "Cyprus", CZ: "Czechia", DE: "Germany", DK: "Denmark", EE: "Estonia", FI: "Finland",
   GB: "United Kingdom", GR: "Greece", HU: "Hungary", IE: "Ireland", IT: "Italy", LT: "Lithuania", LU: "Luxembourg", LV: "Latvia", MT: "Malta",
@@ -434,7 +610,9 @@ const TABS = { monthly: "Monthly", changes: "Changes", leaders: "Leaders", group
 
 const KEYMAP = { "greens/efa": "G/EFA", "greens": "G/EFA", "g/efa": "G/EFA", "unaffiliated": "UNAFF", "unaff": "UNAFF", "unaff.": "UNAFF", "non inscrits": "NI", "ni": "NI",
   "epp": "EPP", "s&d": "S&D", "ecr": "ECR", "re": "RE", "renew": "RE", "left": "LEFT", "pfe": "PfE", "esn": "ESN" };
-const gkey = v => { v = String(v || "").trim(); return KEYMAP[v.toLowerCase()] || (COLS.includes(v) ? v : ""); };
+const gkey = v => { v = String(v || "").replace("~", "").trim(); return KEYMAP[v.toLowerCase()] || (COLS.includes(v) ? v : ""); };
+const tied = v => /^\s*~/.test(v || ""); // close to a group, not a full member
+const tkey = v => gkey(v) && (tied(v) ? "~" : "") + gkey(v);
 const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // any month spelling from the sheet ("Jun-26", "Jun 2026", "June 2026", "2026-06-01", "6/1/2026", "01.06.2026") -> "Jun-26"
 function monthLabel(v) {
@@ -459,12 +637,18 @@ async function loadSheet() {
     return [lab, ...COLS.map(c => byKey[c] === "" || byKey[c] == null ? "-" : +byKey[c])].join(" "); }).filter(Boolean);
   if (lines.length < 2) throw new Error("Monthly tab looks empty");
   HISTORY = lines.join("\n");
-  EVENTS = ch.map(r => [monthLabel(col(r, /^month/i)), col(r, /country/i).toUpperCase(), col(r, /^leaving member/i), gkey(col(r, /^leaving group/i)),
-    col(r, /^joining member/i), gkey(col(r, /^joining group/i)), col(r, /^reason/i)]).filter(e => e[0] && e[1]);
-  const L = le.map(r => [col(r, /country code/i).toUpperCase(), col(r, /^member/i), col(r, /^party/i), gkey(col(r, /^group/i)), col(r, /^photo/i)]).filter(l => l[0] && l[1]);
+  EVENTS = ch.map(r => [monthLabel(col(r, /^month/i)), col(r, /country/i).toUpperCase(), col(r, /^leaving member/i), tkey(col(r, /^leaving group/i)),
+    col(r, /^joining member/i), tkey(col(r, /^joining group/i)), col(r, /^reason/i)]).filter(e => e[0] && e[1]);
+  const L = le.map(r => [col(r, /country code/i).toUpperCase(), col(r, /^member/i), col(r, /^party/i), tkey(col(r, /^group/i)), col(r, /^photo/i)]).filter(l => l[0] && l[1]);
   if (L.length) LEADERS = L;
   for (const r of le) { const c = col(r, /country code/i).toUpperCase(), n = col(r, /^country$/i); if (c && n) COUNTRY[c] = n; }
   // Groups: names, short labels, colours, seat order
+  // Governments: optional, falls back to the built-in copy on its own
+  try {
+    const gv = await tab("governments");
+    const rowsG = gv.map(r => [r["Country Code"], r["Role"], r["Abbreviation"], r["Name"], r["Europarty"], r["Europarty Applied"], r["EP Group"], r["Caretaker Since"]]);
+    if (new Set(rowsG.map(r => r[0])).size === 27) { GOVS = rowsG; GOVS_DATE = gv[0]["Updated"] || GOVS_DATE; } else console.warn("governments.csv does not cover 27 countries, using the built-in data");
+  } catch (e) { console.warn("governments.csv not loaded, using the built-in data"); }
   const upd = gr.map(r => ({ key: gkey(col(r, /group key/i)), label: col(r, /^name/i), short: col(r, /^short/i), color: col(r, /colou?r/i), order: +col(r, /order/i) }))
     .filter(g => g.key);
   if (upd.length) {
@@ -499,7 +683,11 @@ const fmtMonth = d3.timeFormat("%B %Y");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const delta = (r, c) => r.prev && r[c] !== null && r.prev[c] !== null ? r[c] - r.prev[c] : 0;
 const dHtml = d => d > 0 ? `<span class="up">+${d}</span>` : d < 0 ? `<span class="down">−${-d}</span>` : "";
-const grp = k => k && G[k] ? `<span class="grp" style="--g:${G[k].color}">${esc(G[k].short === "Unaff." ? "Unaffiliated" : G[k].short)}</span>` : "";
+const grp = v => { const k = gkey(v); return k && G[k] ? `<span class="grp${tied(v) ? " tied" : ""}" style="--g:${G[k].color}">${tied(v) ? "~" : ""}${esc(G[k].short === "Unaff." ? "Unaffiliated" : G[k].short)}</span>` : ""; };
+// striped fill for members close to a group
+const stripes = (svg, id, color) => { const p = svg.append("defs").append("pattern").attr("id", id).attr("width", 6).attr("height", 6).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
+  p.append("rect").attr("width", 6).attr("height", 6).attr("fill", "#fff"); p.append("rect").attr("width", 3.6).attr("height", 6).attr("fill", color); };
+const stripeCss = c => `repeating-linear-gradient(135deg, ${c} 0 4px, #fff 4px 6px)`;
 const person = (name, k) => `<span>${esc(name || "—")} ${grp(k)}</span>`;
 const changeCard = e => `<div class="chg"><div class="c"><span class="cc">${esc(e.c)}</span>${esc(COUNTRY[e.c] || e.c)}</div>${
   e.o || e.n ? `<div class="who">${e.o === e.n ? `<span class="k">Member</span><span>${esc(e.o)} ${grp(e.og)} → ${grp(e.ng)}</span>` :
@@ -547,7 +735,7 @@ let hl = null;
     for (let k = 0; k < n; k++) { const a = Math.PI * (1 - k / (n - 1)); seats.push({ a, x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) }); } });
   seats.sort((p, q) => q.a - p.a || Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy));
   // one seat per leader, grouped by political family, countries alphabetical within a group
-  const people = LEADERS.map(([c, name, party, g, photo]) => ({ c, name, party, g, photo: photoUrl(photo, 160) }));
+  const people = LEADERS.map(([c, name, party, g, photo]) => ({ c, name, party, g: gkey(g), tie: tied(g), photo: photoUrl(photo, 160) }));
   let i = 0; for (const g of order) for (const p of people.filter(p => p.g === g.key).sort((a, b) => (COUNTRY[a.c] || a.c).localeCompare(COUNTRY[b.c] || b.c))) Object.assign(seats[i++], { g, p });
   const mismatch = order.some(g => people.filter(p => p.g === g.key).length !== today[g.key]);
   if (mismatch) console.warn("LEADERS does not match the seat numbers of " + today.label);
@@ -557,13 +745,16 @@ let hl = null;
   defs.append("clipPath").attr("id", "face").attr("clipPathUnits", "objectBoundingBox").append("circle").attr("cx", .5).attr("cy", .5).attr("r", .5);
   const seat = svg.selectAll("g.seat").data(seats.filter(d => d.g)).join("g").attr("class", "seat").attr("transform", d => `translate(${d.x},${d.y})`)
     .attr("tabindex", 0).attr("role", "img").attr("aria-label", d => d.p ? `${COUNTRY[d.p.c]}: ${d.p.name} (${d.p.party}), ${d.g.label}` : d.g.label);
-  seat.append("circle").attr("r", seatR).attr("fill", d => d.g.color);
+  const tie = d => d.p && d.p.tie;
+  for (const k of new Set(people.filter(p => p.tie).map(p => p.g))) stripes(svg, "tie-" + GROUPS.findIndex(g => g.key === k), G[k].color);
+  seat.append("circle").attr("r", seatR).attr("fill", d => tie(d) ? `url(#tie-${GROUPS.indexOf(d.g)})` : d.g.color);
+  seat.filter(d => tie(d) && !d.p.photo).append("circle").attr("r", 15).attr("fill", "#fff");
   seat.filter(d => d.p && d.p.photo).append("image").attr("href", d => d.p.photo).attr("x", -seatR + 4).attr("y", -seatR + 4)
     .attr("width", 2 * seatR - 8).attr("height", 2 * seatR - 8).attr("preserveAspectRatio", "xMidYMin slice").attr("clip-path", "url(#face)");
   seat.filter(d => d.p && !d.p.photo).append("text").attr("class", "seat-cc").attr("dy", ".35em")
-    .attr("fill", d => ["RE", "UNAFF"].includes(d.g.key) ? "#1A1D23" : "#fff").text(d => d.p.c);
-  const tipOf = d => d.p ? `<div class="who-tip">${d.p.photo ? `<img src="${esc(d.p.photo)}" alt="" style="border-color:${d.g.color}">` : `<span class="ph" style="background:${d.g.color};color:${["RE", "UNAFF"].includes(d.g.key) ? "#1A1D23" : "#fff"}">${esc(d.p.c)}</span>`}
-      <div><b>${esc(d.p.name)}</b><span>${esc(COUNTRY[d.p.c] || d.p.c)} · ${esc(d.p.party)}</span>${grp(d.g.key)}<span class="since">${esc(sinceOf(d.p.c))}</span></div></div>`
+    .attr("fill", d => tie(d) || ["RE", "UNAFF"].includes(d.g.key) ? "#1A1D23" : "#fff").text(d => d.p.c);
+  const tipOf = d => d.p ? `<div class="who-tip">${d.p.photo ? `<img src="${esc(d.p.photo)}" alt="" style="border-color:${d.g.color}">` : `<span class="ph" style="${d.p.tie ? `background:radial-gradient(#fff 0 19px, transparent 20px), ${stripeCss(d.g.color)}` : `background:${d.g.color}`};color:${d.p.tie ? "#1A1D23" : ["RE", "UNAFF"].includes(d.g.key) ? "#1A1D23" : "#fff"}">${esc(d.p.c)}</span>`}
+      <div><b>${esc(d.p.name)}</b><span>${esc(COUNTRY[d.p.c] || d.p.c)} · ${esc(d.p.party)}</span>${grp((d.p.tie ? "~" : "") + d.g.key)}${d.p.tie ? `<span class="since">Close to the group, not a full member</span>` : ""}<span class="since">${esc(sinceOf(d.p.c))}</span></div></div>`
     : `<b>${esc(d.g.label)}</b>`;
   seat.on("mouseenter focus", (ev, d) => set(d.g.key, d)).on("mousemove", (ev, d) => showTip(ev, tipOf(d)))
     .on("mouseleave blur", () => { set(null); hideTip(); });
@@ -586,9 +777,90 @@ let hl = null;
     li.classed("on", g => g.key === k);
   }
 
+  const loose = people.filter(p => p.tie), tiesEl = document.getElementById("ties");
+  tiesEl.hidden = !loose.length;
+  tiesEl.innerHTML = `<i></i><span>Striped (~): close to a group but not a full member, counted with that group: ${loose.map(p => `${esc(p.name)} (~${esc(G[p.g].short)})`).join(", ")}.</span>`;
   const latest = byMonth.get(today.label) || [];
   document.getElementById("latest").innerHTML = latest.length
     ? `<h3>Latest changes <span>· ${fmtMonth(today.date)} · +/− shows the change since ${fmtMonth(before.date)}</span></h3><div class="chips">${latest.map(changeCard).join("")}</div>` : "";
+})();
+
+// =====================================================================
+// 1b. Governments: the parties behind each member
+// =====================================================================
+(function governments() {
+  let by = "eup", pick = null;
+  const NONE_EP = { key: "NONE", label: "No EP group", color: "#B5B5B5" };
+  const famE = p => EUPS.find(e => e.key === (p.ind ? "IND" : p.eup || p.app || "NONE")) || { key: p.eup, label: p.eup, color: "#B5B5B5" };
+  // EP-group view: an independent member keeps the affiliation shown in the Leaders view
+  const famG = p => p.ind ? G[p.g] : G[gkey(p.ep)] || NONE_EP;
+  const fam = p => by === "eup" ? famE(p) : famG(p);
+  // same label as in our poll charts: Europarty (EP group); * = no European party, → = applied to join
+  const lab = p => { if (p.ind) return p.tie ? `~${G[p.g].short}` : ""; const g = p.ep === "Greens/EFA" ? "G/EFA" : p.ep, e = p.eup || (p.app ? "→" + p.app : "");
+    return !e && !g ? "–" : `${e || "*"}${g ? ` (${g})` : ""}`; };
+  const order = GROUPS.map(g => g.key);
+  const list = d3.groups(GOVS, r => r[0]).map(([c, rs]) => {
+    const l = rs.find(r => r[1] === "leader"), seat = LEADERS.find(x => x[0] === c) || [], g = gkey(seat[3]) || "UNAFF", tie = tied(seat[3]);
+    const P = rs.filter(r => r[1] !== "leader").map(r => ({ own: r[1] === "own", abb: r[2], name: r[3], eup: r[4], app: r[5], ep: r[6] }));
+    const own = P.find(p => p.own), idx = p => EUPS.findIndex(e => e.key === (p.eup || p.app || "NONE"));
+    const rank = p => own && idx(p) === idx(own) ? -1 : idx(p); // parties of the leader's family sit next to the leader's party
+    const rest = P.filter(p => !p.own).sort((a, b) => rank(a) - rank(b));
+    return { c, name: l ? l[3] : seat[1], care: l ? l[7] : "", g, parties: own ? [own, ...rest] : [{ ind: true, own: true, abb: "", name: "", g, tie }, ...rest] };
+  }).sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g) || (COUNTRY[a.c] || a.c).localeCompare(COUNTRY[b.c] || b.c)); // same order as the seats
+  const day = s => d3.timeFormat("%-d %B %Y")(d3.timeParse("%Y-%m-%d")(s));
+  const table = d => `<table class="gov-t">${d.parties.map(p => `<tr><td><span class="dot" style="background:${by === "ep" && p.tie ? stripeCss(fam(p).color) : fam(p).color}"></span><span class="abb">${esc(p.ind ? "Independent" : p.abb || p.name)}</span>${
+    p.ind || !p.abb || p.abb === p.name ? "" : ` <small>${esc(p.name)}</small>`}</td><td class="v">${esc(lab(p))}</td></tr>`).join("")}</table>`;
+  const care = d => d.care ? `<span class="care">Caretaker</span>` : "";
+  const box = document.getElementById("gov");
+
+  function draw() {
+    box.innerHTML = "";
+    const W = 560, H = 330, cx = W / 2, cy = H - 34, R = 246, r0 = 104, span = Math.PI / list.length;
+    const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "group").attr("aria-label", "Parties in the government of each European Council member");
+    const striped = p => by === "ep" && p.ind && p.tie;
+    GROUPS.forEach((g, i) => { if (list.some(d => d.parties.some(p => p.tie && p.g === g.key))) stripes(svg, "gtie-" + i, g.color); });
+    const arc = d3.arc().padAngle(.007).padRadius(R);
+    const sl = svg.selectAll("g.gslice").data(list).join("g").attr("class", "gslice").attr("tabindex", 0).attr("role", "img")
+      .attr("aria-label", d => `${COUNTRY[d.c] || d.c}, ${d.name}${d.care ? ", caretaker government" : ""}: ${d.parties.map(p => p.ind ? `independent member ${lab(p)}`.trim() : `${p.abb || p.name} ${lab(p)}`).join(", ")}`);
+    sl.each(function (d, i) {
+      const a = -Math.PI / 2 + i * span, w = (R - r0) / d.parties.length;
+      d3.select(this).selectAll("path").data(d.parties).join("path").attr("transform", `translate(${cx},${cy})`).attr("fill", p => striped(p) ? `url(#gtie-${GROUPS.findIndex(g => g.key === p.g)})` : fam(p).color)
+        .attr("d", (p, k) => arc({ startAngle: a, endAngle: a + span, outerRadius: R - k * w, innerRadius: R - (k + 1) * w }));
+      const m = a + span / 2;
+      d3.select(this).append("text").attr("class", "gcc").attr("x", cx + (R + 15) * Math.sin(m)).attr("y", cy - (R + 15) * Math.cos(m)).text(d.c + (d.care ? "*" : ""));
+    });
+    svg.append("text").attr("class", "total").attr("x", cx).attr("y", cy - 30).text(list.length);
+    svg.append("text").attr("class", "total-l").attr("x", cx).attr("y", cy - 8).text("governments");
+    const html = d => `<b>${esc(COUNTRY[d.c] || d.c)} · ${esc(d.name)} ${care(d)}</b>${table(d)}`;
+    sl.on("mouseenter", function () { sl.classed("on", false); d3.select(this).classed("on", true); })
+      .on("mousemove click", (ev, d) => showTip(ev, html(d)))
+      .on("focus", function (ev, d) { const b = this.getBoundingClientRect(); showTip({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }, html(d)); })
+      .on("mouseleave blur", () => { sl.classed("on", false); hideTip(); });
+
+    // phones: one row per country
+    const cards = d3.select(box).append("div").attr("class", "gcards").selectAll("div").data(list).join("div").attr("class", "gcard")
+      .html(d => `<h4>${esc(COUNTRY[d.c] || d.c)} <span>· ${esc(d.name)}</span> ${care(d)}</h4><div class="strip">${d.parties.map(p => `<i style="background:${striped(p) ? stripeCss(fam(p).color) : fam(p).color}"></i>`).join("")}</div>
+        <p>${d.parties.map(p => p.ind ? `Independent member ${esc(lab(p))}`.trim() : `<strong>${esc(p.abb || p.name)}</strong> ${esc(lab(p))}`).join(" · ")}</p>`);
+
+    // tally: number of governments with at least one party from each family (counts parties, not independent members)
+    const has = (d, k) => d.parties.some(p => fam(p).key === k && !(p.ind && by === "ep"));
+    const keys = (by === "eup" ? EUPS : [...GROUPS.filter(g => g.key !== "UNAFF"), NONE_EP]).map(f => ({ ...f, n: list.filter(d => has(d, f.key)).length })).filter(f => f.n);
+    keys.sort((a, b) => ["NONE", "IND"].indexOf(a.key) - ["NONE", "IND"].indexOf(b.key) || b.n - a.n);
+    const max = d3.max(keys, k => k.n);
+    const li = d3.select("#govtally").selectAll("li").data(keys, k => by + k.key).join("li").attr("title", k => `${k.label}: in ${k.n} of ${list.length} governments`)
+      .html(k => `<span class="dot" style="background:${k.color}"></span><span class="name">${esc(k.label)}</span><span class="track"><span class="fill" style="display:block;width:${100 * k.n / max}%;background:${k.color}"></span></span><span class="n">${k.n}</span><span class="d"></span>`);
+    const light = k => { sl.selectAll("path").style("opacity", p => !k || fam(p).key === k ? 1 : .12); cards.style("opacity", d => !k || has(d, k) ? 1 : .25); li.classed("on", f => f.key === k); };
+    li.on("mouseenter", (ev, k) => light(k.key)).on("mouseleave", () => light(pick)).on("click", (ev, k) => { pick = pick === k.key ? null : k.key; light(pick); });
+    const cs = list.filter(d => d.care).map(d => `${COUNTRY[d.c]} (since ${day(d.care)})`);
+    document.getElementById("govnote").innerHTML = `Number of governments with at least one party from each family; a government can count for several, and parties that have applied to join are included. Labels show European party (EP group); <strong>*</strong> before a group = no European party, <strong>→</strong> = has applied to join, <strong>~</strong> = close to the group but not a full member.${
+      cs.length ? ` <strong>*</strong> after a country = caretaker government: ${esc(cs.join(", "))}.` : ""} As of ${day(GOVS_DATE)}.`;
+  }
+  const press = (sel, on) => document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === on));
+  document.querySelectorAll("button[data-by]").forEach(b => b.onclick = () => { by = b.dataset.by; pick = null; press("button[data-by]", b); draw(); postHeight(); });
+  document.querySelectorAll("button[data-view]").forEach(b => b.onclick = () => { const gov = b.dataset.view === "govs"; press("button[data-view]", b);
+    document.getElementById("view-govs").hidden = document.getElementById("govby").hidden = document.getElementById("govnote").hidden = !gov; document.getElementById("view-leaders").hidden = gov; document.getElementById("latest").hidden = gov;
+    document.getElementById("asof").textContent = gov ? day(GOVS_DATE) : fmtMonth(today.date); hideTip(); postHeight(); });
+  draw();
 })();
 
 // =====================================================================
@@ -597,8 +869,8 @@ let hl = null;
 let focus = null, mode = "lines";
 const legend = d3.select("#legend"), clear = document.getElementById("clear");
 clear.onclick = () => { focus = null; drawLines(); };
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
-  mode = b.dataset.mode; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLines(); });
+document.querySelectorAll(".seg button[data-mode]").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode; document.querySelectorAll(".seg button[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawLines(); });
 function drawLines() {
   const el = document.getElementById("lines"); el.innerHTML = "";
   const W = Math.max(300, el.clientWidth), small = W < 560;
