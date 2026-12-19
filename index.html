@@ -107,8 +107,12 @@
   .gcard:first-child { border-top: 0; }
   .gcard h4 { margin: 0; font: 700 16px var(--font); color: var(--navy); }
   .gcard h4 span { font-weight: 500; color: var(--muted); }
-  .gcard .strip { display: flex; gap: 1px; height: 8px; margin: 6px 0; border-radius: 4px; overflow: hidden; }
-  .gcard .strip i { flex: 1; }
+  .gcard .strip { display: flex; gap: 1px; height: 11px; margin: 6px 0; border-radius: 4px; overflow: hidden; }
+  .gcard .strip i { flex: 1; display: flex; flex-direction: column; }
+  .gcard .strip i b { flex: 1; }
+  .gcard .strip i u { flex: none; height: 3px; }
+  .ring { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; margin: 0 9px 0 3px; vertical-align: 0; }
+  .gkey { display: inline-flex; align-items: center; }
   .gcard p { margin: 0; font-size: 14.5px; }
   [hidden] { display: none !important; }
   @media (max-width: 720px) { #gov svg, .desk { display: none; } .gcards { display: block; } .phone { display: inline; } #gov { order: 2; } }
@@ -815,7 +819,12 @@ let hl = null;
   const shown = p => p.nat || p.name;
   // the table sits inside a tooltip (no hover there), so it spells out both: native name, then English in italics
   const names = p => esc(shown(p)) + (p.nat && p.name && !same(p.nat, p.name) ? ` · <i>${esc(p.name)}</i>` : "");
-  const table = d => `<table class="gov-t">${d.parties.map(p => `<tr><td><span class="dot" style="background:${by === "ep" && p.tie ? stripeCss(fam(p).color) : fam(p).color}"></span><span class="abb">${esc(p.ind ? "Independent" : p.abb || shown(p))}</span>${
+  // Fill = European party, ring / strip = EP group (as on the country pages); no EP group = no ring / strip.
+  const fillOf = p => famE(p).color;
+  const grpOf = p => (p.ind ? G[p.g] : G[gkey(p.ep)]) || null;
+  const ringCss = p => { const g = grpOf(p); return g ? `box-shadow:0 0 0 1.5px #fff,0 0 0 3.5px ${g.color}` : ""; };
+  const ringDot = p => `<span class="ring" style="background:${fillOf(p)};${ringCss(p)}"></span>`;
+  const table = d => `<table class="gov-t">${d.parties.map(p => `<tr><td>${ringDot(p)}<span class="abb">${esc(p.ind ? "Independent" : p.abb || shown(p))}</span>${
     p.ind || !p.abb || same(p.abb, shown(p)) ? "" : ` <small>${names(p)}</small>`}</td><td class="v">${esc(lab(p))}</td></tr>`).join("")}</table>`;
   const care = d => d.care ? `<span class="care">Caretaker</span>` : "";
   const box = document.getElementById("gov");
@@ -824,15 +833,19 @@ let hl = null;
     box.innerHTML = "";
     const W = 560, H = 330, cx = W / 2, cy = H - 34, R = 246, r0 = 104, span = Math.PI / list.length;
     const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "group").attr("aria-label", "Parties in the government of each European Council member");
-    const striped = p => by === "ep" && p.ind && p.tie;
+    const striped = p => p.ind && p.tie; // the strip of an independent member close to a group
     GROUPS.forEach((g, i) => { if (list.some(d => d.parties.some(p => p.tie && p.g === g.key))) stripes(svg, "gtie-" + i, g.color); });
     const arc = d3.arc().padAngle(.007).padRadius(R);
     const sl = svg.selectAll("g.gslice").data(list).join("g").attr("class", "gslice").attr("tabindex", 0).attr("role", "img")
       .attr("aria-label", d => `${COUNTRY[d.c] || d.c}, ${d.name}${d.care ? ", caretaker government" : ""}: ${d.parties.map(p => p.ind ? `independent member ${lab(p)}`.trim() : `${p.abb || shown(p)} ${lab(p)}`).join(", ")}`);
     sl.each(function (d, i) {
       const a = -Math.PI / 2 + i * span, w = (R - r0) / d.parties.length;
-      d3.select(this).selectAll("path").data(d.parties).join("path").attr("transform", `translate(${cx},${cy})`).attr("fill", p => striped(p) ? `url(#gtie-${GROUPS.findIndex(g => g.key === p.g)})` : fam(p).color)
+      const sw = Math.min(4, w * .3);
+      d3.select(this).selectAll("path.f").data(d.parties).join("path").attr("class", "f").attr("transform", `translate(${cx},${cy})`).attr("fill", fillOf)
         .attr("d", (p, k) => arc({ startAngle: a, endAngle: a + span, outerRadius: R - k * w, innerRadius: R - (k + 1) * w }));
+      d3.select(this).selectAll("path.e").data(d.parties.map((p, k) => ({ p, k })).filter(o => grpOf(o.p))).join("path").attr("class", "e").attr("transform", `translate(${cx},${cy})`)
+        .attr("fill", o => striped(o.p) ? `url(#gtie-${GROUPS.findIndex(g => g.key === o.p.g)})` : grpOf(o.p).color).style("stroke", "none")
+        .attr("d", o => arc({ startAngle: a, endAngle: a + span, outerRadius: R - o.k * w - .5, innerRadius: R - o.k * w - .5 - sw }));
       const m = a + span / 2;
       d3.select(this).append("text").attr("class", "gcc").attr("x", cx + (R + 15) * Math.sin(m)).attr("y", cy - (R + 15) * Math.cos(m)).text(d.c + (d.care ? "*" : ""));
     });
@@ -846,7 +859,7 @@ let hl = null;
 
     // phones: one row per country
     const cards = d3.select(box).append("div").attr("class", "gcards").selectAll("div").data(list).join("div").attr("class", "gcard")
-      .html(d => `<h4>${esc(COUNTRY[d.c] || d.c)} <span>· ${esc(d.name)}</span> ${care(d)}</h4><div class="strip">${d.parties.map(p => `<i style="background:${striped(p) ? stripeCss(fam(p).color) : fam(p).color}"></i>`).join("")}</div>
+      .html(d => `<h4>${esc(COUNTRY[d.c] || d.c)} <span>· ${esc(d.name)}</span> ${care(d)}</h4><div class="strip">${d.parties.map(p => { const g = grpOf(p); return `<i><b style="background:${fillOf(p)}"></b><u style="background:${g ? (striped(p) ? stripeCss(g.color) : g.color) : fillOf(p)}"></u></i>`; }).join("")}</div>
         <p>${d.parties.map(p => p.ind ? `Independent member ${esc(lab(p))}`.trim() : `<strong title="${esc(both(p))}">${esc(p.abb || shown(p))}</strong> ${esc(lab(p))}`).join(" · ")}</p>`);
 
     // tally: number of governments with at least one party from each family (counts parties, not independent members)
@@ -856,10 +869,10 @@ let hl = null;
     const max = d3.max(keys, k => k.n);
     const li = d3.select("#govtally").selectAll("li").data(keys, k => by + k.key).join("li").attr("title", k => `${k.label}: in ${k.n} of ${list.length} governments`)
       .html(k => `<span class="dot" style="background:${k.color}"></span><span class="name">${esc(k.label)}</span><span class="track"><span class="fill" style="display:block;width:${100 * k.n / max}%;background:${k.color}"></span></span><span class="n">${k.n}</span><span class="d"></span>`);
-    const light = k => { sl.selectAll("path").style("opacity", p => !k || fam(p).key === k ? 1 : .12); cards.style("opacity", d => !k || has(d, k) ? 1 : .25); li.classed("on", f => f.key === k); };
+    const light = k => { sl.selectAll("path").style("opacity", o => { const p = o.p || o; return !k || fam(p).key === k ? 1 : .12; }); cards.style("opacity", d => !k || has(d, k) ? 1 : .25); li.classed("on", f => f.key === k); };
     li.on("mouseenter", (ev, k) => light(k.key)).on("mouseleave", () => light(pick)).on("click", (ev, k) => { pick = pick === k.key ? null : k.key; light(pick); });
     const cs = list.filter(d => d.care).map(d => `${COUNTRY[d.c]} (since ${day(d.care)})`);
-    document.getElementById("govnote").innerHTML = `Number of governments with at least one party from each family; a government can count for several, and parties that have applied to join are included. Labels show European party (EP group); <strong>*</strong> before a group = no European party, <strong>→</strong> = has applied to join, <strong>~</strong> = close to the group but not a full member.${
+    document.getElementById("govnote").innerHTML = `<span class="gkey">${ringDot({ eup: "EFA", ep: "ECR" })}</span>Fill = European party, ring or outer strip = EP group (e.g. N-VA: EFA, sitting with ECR). The switch above chooses which of the two the list counts and highlights. Number of governments with at least one party from each family; a government can count for several, and parties that have applied to join are included. Labels show European party (EP group); <strong>*</strong> before a group = no European party, <strong>→</strong> = has applied to join, <strong>~</strong> = close to the group but not a full member.${
       cs.length ? ` <strong>*</strong> after a country = caretaker government: ${esc(cs.join(", "))}.` : ""} As of ${day(GOVS_DATE)}.`;
   }
   const press = (sel, on) => document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === on));
