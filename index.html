@@ -284,7 +284,7 @@ let GROUPS = [ // order = left to right in the seat chart
   { key: "ECR",   label: "National-conservative ECR", short: "ECR",    color: "#0000FF" },
   { key: "PfE",   label: "Right-wing PfE",            short: "PfE",    color: "#000000" },
   { key: "ESN",   label: "Far-right ESN",             short: "ESN",    color: "#70463A" },
-  { key: "NI",    label: "Non Inscrits",              short: "NI",     color: "#767A83" },
+  { key: "NI",    label: "Non-Inscrits",              short: "NI",     color: "#767A83" },
 ];
 // Month  EPP S&D ECR RE G/EFA LEFT NI PfE ESN UNAFF   ("-" = group did not exist yet). The last row is "today".
 let HISTORY = `
@@ -615,7 +615,7 @@ const COLS = ["EPP", "S&D", "ECR", "RE", "G/EFA", "LEFT", "NI", "PfE", "ESN", "U
 const USE_SHEET = true;
 const TABS = { monthly: "Monthly", changes: "Changes", leaders: "Leaders", groups: "Groups" };
 
-const KEYMAP = { "greens/efa": "G/EFA", "greens": "G/EFA", "g/efa": "G/EFA", "unaffiliated": "UNAFF", "unaff": "UNAFF", "unaff.": "UNAFF", "non inscrits": "NI", "ni": "NI",
+const KEYMAP = { "greens/efa": "G/EFA", "greens": "G/EFA", "g/efa": "G/EFA", "unaffiliated": "UNAFF", "unaff": "UNAFF", "unaff.": "UNAFF", "non inscrits": "NI", "non-inscrits": "NI", "ni": "NI",
   "epp": "EPP", "s&d": "S&D", "ecr": "ECR", "re": "RE", "renew": "RE", "left": "LEFT", "pfe": "PfE", "esn": "ESN" };
 const gkey = v => { v = String(v || "").replace("~", "").trim(); return KEYMAP[v.toLowerCase()] || (COLS.includes(v) ? v : ""); };
 const tied = v => /^\s*~/.test(v || ""); // close to a group, not a full member
